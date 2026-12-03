@@ -1,0 +1,13 @@
+"use strict";
+/* ---------- automatic daily backups (last 7 days, this device) ---------- */
+const KA=()=>K+'-auto';
+function autoList(){try{const v=JSON.parse(KV.get(KA())||'[]');return Array.isArray(v)?v:[]}catch(e){return[]}}
+function autoSnap(){if(mode==='db'||!KV.big()||!S.tx.length)return;const td=today(),L=autoList();if(L.some(x=>x.d===td))return;L.unshift({d:td,t:Date.now(),n:S.tx.length,s:JSON.stringify({...S,log:[]})});try{KV.set(KA(),JSON.stringify(L.slice(0,7)))}catch(e){}}
+function autoMenu(){const L=autoList();dialog(k('Auto Backups','자동 백업'),`<p>${k('Dream Ledger keeps a copy of this ledger once a day, for the last 7 days, on this device. Restoring replaces what you have now.','Dream Ledger가 이 기기에 하루 한 번, 최근 7일치 사본을 보관해요. 복원하면 지금 기록이 그 시점으로 바뀌어요.')}</p>${L.length?`<div class="list" style="margin:10px 0 0;background:var(--fill)">${L.map((x,i)=>`<button class="it plain" data-cd data-autor="${i}" style="background:transparent"><span class="tx1"><b>${fmtD(x.d)}</b><small>${cnt(x.n)} · ${hm(x.t)}</small></span><span class="val" style="color:var(--blue)">${k('Restore','복원')}</span></button>`).join('')}</div>`:`<p class="meta" style="display:block">${k('No copies yet — the first one is made today.','아직 사본이 없어요. 오늘 첫 사본이 만들어져요.')}</p>`}`,[{t:k('Close','닫기')}])}
+function autoRestore(i){const x=autoList()[i];if(!x)return;typedDlg(k('Restore this copy?','이 사본으로 복원할까요?'),k('RESTORE','복원'),k('Restore','복원'),()=>{try{const v=JSON.parse(x.s);const keep={...S.prefs};S={...blank(),...v,prefs:{...(v.prefs||{}),...pickApp(),pin:keep.pin,pinR:keep.pinR}};lsSave();toast(k('Restored','복원했어요'));setTimeout(()=>location.reload(),700)}catch(e){toast(k('That copy couldn’t be read','이 사본을 읽을 수 없어요'))}})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-automenu],[data-autor]');if(!b)return;if('automenu' in b.dataset)return autoMenu();setTimeout(()=>autoRestore(+b.dataset.autor),0)});
+/* ---------- tell people when a new version arrived ---------- */
+if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)toast(k('Updated to the latest version','최신 버전으로 업데이트됐어요'))})}
+/* ---------- never leave the person stranded on an error ---------- */
+let errAt=0;const onErr=()=>{if(Date.now()-errAt<15000)return;errAt=Date.now();try{toast(k('Something went wrong. Your records are safe — Restart Application in Settings may help.','문제가 생겼어요. 기록은 안전해요. 설정의 ‘앱 다시 시작’을 눌러 보세요.'))}catch(e){}};
+window.addEventListener('error',onErr);window.addEventListener('unhandledrejection',onErr);
