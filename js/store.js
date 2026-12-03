@@ -9,7 +9,7 @@ function q(fn){wq=wq.then(fn).catch(e=>toast(e&&e.code==='quota_exceeded'?k('Sto
 const metaBody=()=>JSON.parse(JSON.stringify({pays:S.pays,favs:S.favs,cats:S.cats,budget:S.budget,rec:S.rec,dreams:S.dreams,quotes:S.quotes,events:S.events,todos:S.todos,profile:S.profile,prefs:S.prefs}));
 const APPK=['theme','lang','ui','font','fontV1','splash','qf','qsz','qszV1','qbg','bgc','pin','pinR','lockAfter','lockV2','a80','aover','rem','remT','chart','chartV2','cnet'];
 const pickApp=()=>{const o={};APPK.forEach(x=>{if(S.prefs[x]!==undefined)o[x]=S.prefs[x]});return o};
-function regSave(remote){REG.app=pickApp();try{localStorage.setItem(KR,JSON.stringify(REG))}catch(e){}if(remote&&mode==='db'&&refs&&refs.reg){const b={list:REG.list.map(x=>({id:x.id,name:x.name||''}))};q(()=>refs.reg.set(b))}}
+function regSave(remote,keep){REG.app=pickApp();if(!keep){const c=REG.list.find(x=>x.id===REG.cur);if(c&&!loading)c.name=S.profile.book||''}try{localStorage.setItem(KR,JSON.stringify(REG))}catch(e){}if(remote&&mode==='db'&&refs&&refs.reg){const b={list:REG.list.map(x=>({id:x.id,name:x.name||''}))};q(()=>refs.reg.set(b))}}
 function saveMeta(){BUDC={};if(!loading)regSave();if(mode==='db'){const b=metaBody();q(()=>refs.meta.set(b))}else lsSave()}
 function putTx(t){const i=S.tx.findIndex(x=>x.id===t.id);i<0?S.tx.push(t):S.tx[i]=t;if(mode==='db'){const b={...t};delete b.id;q(()=>refs.tx.doc(t.id).set(b))}else lsSave()}
 function delTx(id){S.tx=S.tx.filter(x=>x.id!==id);if(mode==='db')q(()=>refs.tx.doc(id).delete());else lsSave()}
